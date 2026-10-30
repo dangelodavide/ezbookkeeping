@@ -15,6 +15,13 @@ import thirdPartyLicenseFile from './third-party-dependencies.json';
 
 const SRC_DIR = resolve(__dirname, './src');
 const PUBLIC_DIR = resolve(__dirname, './public');
+const LOCAL_HEADERS = {
+    'Content-Security-Policy': fs.readFileSync(resolve(__dirname, 'pkg/privacy/content_security_policy.txt'), 'utf8').trim(),
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
+    'X-DNS-Prefetch-Control': 'off'
+};
+
 const BUILD_DIR = resolve(__dirname, './dist',);
 
 function minifyWorkerWithTerser(): Plugin {
@@ -346,8 +353,10 @@ export default defineConfig(() => {
                 '@': SRC_DIR,
             },
         },
+        preview: { host: '127.0.0.1', headers: LOCAL_HEADERS },
         server: {
-            host: '0.0.0.0',
+            host: '127.0.0.1',
+            headers: LOCAL_HEADERS,
             port: 8081,
             strictPort: true,
             proxy: {

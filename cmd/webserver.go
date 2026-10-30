@@ -22,6 +22,7 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
+	"github.com/mayswind/ezbookkeeping/pkg/privacy"
 	"github.com/mayswind/ezbookkeeping/pkg/requestid"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
@@ -102,6 +103,9 @@ func startWebServer(c *core.CliContext) error {
 	workboxFileNames := utils.ListFileNamesWithPrefixAndSuffix(config.StaticRootPath, "workbox-", ".js")
 
 	router := gin.New()
+	if config.LocalOnly {
+		router.Use(privacy.LocalOnlyMiddleware())
+	}
 	router.Use(bindMiddleware(middlewares.Recovery, config))
 
 	err = router.SetTrustedProxies(config.TrustedProxyTextualIPs)

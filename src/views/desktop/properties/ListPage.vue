@@ -232,6 +232,7 @@
                                 <th>{{ tt('Paid') }}</th>
                                 <th>{{ tt('Payment Date') }}</th>
                                 <th>{{ tt('Method') }}</th>
+                                <th>{{ tt('Transaction') }}</th>
                                 <th>{{ tt('Status') }}</th>
                                 <th>{{ tt('Note') }}</th>
                                 <th></th>
@@ -239,7 +240,7 @@
                             </thead>
                             <tbody>
                             <tr v-if="!yearPayments.length">
-                                <td colspan="9" class="text-medium-emphasis">{{ tt('No payment recorded') }}</td>
+                                <td colspan="10" class="text-medium-emphasis">{{ tt('No payment recorded') }}</td>
                             </tr>
                             <tr :key="payment.id" v-for="payment in yearPayments">
                                 <td style="min-width: 150px"><v-text-field density="compact" variant="plain" hide-details type="month" v-model="payment.month" /></td>
@@ -248,6 +249,18 @@
                                 <td style="min-width: 120px"><amount-input density="compact" variant="plain" :currency="editing.currency" v-model="payment.paid" /></td>
                                 <td style="min-width: 150px"><v-text-field density="compact" variant="plain" hide-details type="date" v-model="payment.paymentDate" /></td>
                                 <td style="min-width: 130px"><v-select density="compact" variant="plain" hide-details item-title="label" item-value="value" :items="paymentMethods" v-model="payment.method" /></td>
+                                <td style="min-width: 170px">
+                                    <div class="d-flex align-center" v-if="payment.transactionId">
+                                        <v-chip size="small" variant="tonal" :color="linkedTransactions[payment.transactionId] ? 'success' : 'error'"
+                                                :prepend-icon="mdiLinkVariant" @click="openLinkDialog(payment)">
+                                            <span v-if="linkedTransactions[payment.transactionId]">{{ getLinkedTransactionLabel(linkedTransactions[payment.transactionId]!) }}</span>
+                                            <span v-else>{{ tt('Transaction not found') }}</span>
+                                        </v-chip>
+                                        <v-btn variant="text" size="x-small" :icon="mdiLinkVariantOff" :title="tt('Unlink transaction')" @click="payment.transactionId = ''" />
+                                    </div>
+                                    <v-btn size="small" variant="text" color="warning" :prepend-icon="mdiLinkVariantPlus"
+                                           :disabled="submitting" @click="openLinkDialog(payment)" v-else>{{ tt('Link Transaction') }}</v-btn>
+                                </td>
                                 <td><v-chip size="small" variant="tonal" :color="getPaymentStatus(payment).color">{{ tt(getPaymentStatus(payment).name) }}</v-chip></td>
                                 <td style="min-width: 200px"><v-text-field density="compact" variant="plain" hide-details v-model="payment.note" /></td>
                                 <td><v-btn variant="text" size="small" :icon="mdiDeleteOutline" @click="removePayment(payment)" /></td>
@@ -300,6 +313,88 @@
         </v-card>
     </v-dialog>
 
+    <v-dialog width="1000" v-model="showLinkDialog">
+        <v-card class="pa-2 pa-sm-4">
+            <template #title>
+                <h4 class="text-h4">{{ tt('Link Payment to Transaction') }}</h4>
+            </template>
+            <v-card-text v-if="linkingPayment">
+                <div class="text-body-medium mb-3">
+                    {{ linkingPayment.month }} · {{ getTenantName(linkingPayment.tenantId) }} ·
+                    {{ tt('Paid') }} <b>{{ formatAmount(linkingPayment.paid, editing.currency) }}</b>
+                </div>
+                <div class="d-flex align-center flex-wrap ga-3 mb-2">
+                    <v-text-field density="compact" max-width="180" hide-details type="date" :label="tt('From')" v-model="candidateFrom" />
+                    <v-text-field density="compact" max-width="180" hide-details type="date" :label="tt('To')" v-model="candidateTo" />
+                    <v-btn size="small" variant="outlined" :loading="loadingCandidates" @click="loadCandidates">{{ tt('Search Transactions') }}</v-btn>
+                    <v-spacer />
+                    <v-checkbox density="compact" hide-details :label="tt('Only rent income')" v-model="onlyRentCandidates" />
+                </div>
+                <v-table density="compact" class="property-candidates-table" height="300" fixed-header>
+                    <thead>
+                    <tr>
+                        <th>{{ tt('Date') }}</th>
+                        <th>{{ tt('Account') }}</th>
+                        <th>{{ tt('Category') }}</th>
+                        <th class="text-right">{{ tt('Amount') }}</th>
+                        <th class="text-right">{{ tt('Available') }}</th>
+                        <th>{{ tt('Description') }}</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr v-if="!visibleCandidates.length">
+                        <td colspan="7" class="text-medium-emphasis">{{ loadingCandidates ? tt('Loading...') : tt('No income transaction in this period') }}</td>
+                    </tr>
+                    <tr :key="candidate.id" :class="{ 'property-candidate-selected': candidate.id === linkingPayment.transactionId }"
+                        v-for="candidate in visibleCandidates">
+                        <td class="text-no-wrap">{{ formatDate(candidate.time) }}</td>
+                        <td class="text-no-wrap">{{ candidate.accountName }}</td>
+                        <td class="text-no-wrap">{{ candidate.categoryName }}</td>
+                        <td class="text-right text-no-wrap">{{ formatAmount(candidate.amount, candidate.currency || editing.currency) }}</td>
+                        <td class="text-right text-no-wrap" :class="getAvailableAmount(candidate) < linkingPayment.paid ? 'text-expense' : 'text-income'">
+                            {{ formatAmount(getAvailableAmount(candidate), candidate.currency || editing.currency) }}
+                        </td>
+                        <td class="property-candidate-comment" :title="candidate.comment">{{ candidate.comment }}</td>
+                        <td>
+                            <v-btn size="small" variant="tonal" :disabled="getAvailableAmount(candidate) <= 0 && candidate.id !== linkingPayment.transactionId"
+                                   @click="linkTransaction(candidate)">{{ tt('Link Transaction') }}</v-btn>
+                        </td>
+                    </tr>
+                    </tbody>
+                </v-table>
+
+                <v-divider class="my-4" />
+                <div class="text-subtitle-1 mb-2">{{ tt('Or create a new income transaction') }}</div>
+                <v-row dense>
+                    <v-col cols="12" md="3">
+                        <v-select density="compact" item-title="name" item-value="id" :label="tt('Account')" :items="incomeAccounts" v-model="newTransaction.accountId" />
+                    </v-col>
+                    <v-col cols="12" md="3">
+                        <v-select density="compact" item-title="name" item-value="id" :label="tt('Category')" :items="incomeCategories" v-model="newTransaction.categoryId" />
+                    </v-col>
+                    <v-col cols="6" md="2">
+                        <v-text-field density="compact" type="date" :label="tt('Date')" v-model="newTransaction.date" />
+                    </v-col>
+                    <v-col cols="6" md="2">
+                        <amount-input density="compact" :currency="editing.currency" :label="tt('Amount')" v-model="newTransaction.amount" />
+                    </v-col>
+                    <v-col cols="12" md="2" class="d-flex align-start">
+                        <v-btn block :loading="creatingTransaction"
+                               :disabled="!newTransaction.accountId || !newTransaction.categoryId || !newTransaction.date || newTransaction.amount <= 0"
+                               @click="createAndLinkTransaction">{{ tt('Create and Link') }}</v-btn>
+                    </v-col>
+                    <v-col cols="12">
+                        <v-text-field density="compact" :label="tt('Description')" v-model="newTransaction.comment" />
+                    </v-col>
+                </v-row>
+            </v-card-text>
+            <v-card-actions class="justify-center">
+                <v-btn color="secondary" variant="tonal" @click="showLinkDialog = false">{{ tt('Close') }}</v-btn>
+            </v-card-actions>
+        </v-card>
+    </v-dialog>
+
     <input ref="pictureInput" type="file" accept="image/*" style="display: none" @change="uploadPicture" />
     <confirm-dialog ref="confirmDialog"/>
     <snack-bar ref="snackbar" />
@@ -314,6 +409,8 @@ import { ref, computed, useTemplateRef } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 
 import type { BigDecimal } from '@/core/numeral.ts';
 import type { TransactionPictureInfoBasicResponse } from '@/models/transaction_picture_info.ts';
@@ -321,13 +418,19 @@ import {
     type PropertyInfoResponse,
     type PropertyTenant,
     type PropertyPayment,
+    type PropertyLinkedTransaction,
     MAX_PICTURES_PER_PROPERTY_ROOM
 } from '@/models/property.ts';
 
 import { KnownFileType } from '@/core/file.ts';
 import { ImageUploadQualityType } from '@/core/image.ts';
 
+import { CategoryType } from '@/core/category.ts';
+import { TransactionType } from '@/core/transaction.ts';
+
 import { parseBigDecimal } from '@/lib/numeral.ts';
+import { generateRandomUUID } from '@/lib/misc.ts';
+import { getBrowserTimezoneOffsetMinutes } from '@/lib/datetime.ts';
 import { compressJpgImageByQuality } from '@/lib/ui/common.ts';
 import services from '@/lib/services.ts';
 
@@ -343,7 +446,10 @@ import {
     mdiGarage,
     mdiOfficeBuildingOutline,
     mdiCashMultiple,
-    mdiAccountMultipleOutline
+    mdiAccountMultipleOutline,
+    mdiLinkVariant,
+    mdiLinkVariantOff,
+    mdiLinkVariantPlus
 } from '@mdi/js';
 
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
@@ -379,6 +485,8 @@ const ALL_TYPES = 0;
 const { tt, formatAmountToLocalizedNumeralsWithCurrency, formatNumberToLocalizedNumerals } = useI18n();
 const userStore = useUserStore();
 const exchangeRatesStore = useExchangeRatesStore();
+const accountsStore = useAccountsStore();
+const transactionCategoriesStore = useTransactionCategoriesStore();
 
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
@@ -399,6 +507,16 @@ const showEditDialog = ref<boolean>(false);
 const editTab = ref<string>('info');
 const editing = ref<EditingProperty>(newEditingProperty());
 const paymentYear = ref<string>(currentYear);
+const linkedTransactions = ref<Record<string, PropertyLinkedTransaction>>({});
+const showLinkDialog = ref<boolean>(false);
+const linkingPayment = ref<PropertyPayment | null>(null);
+const candidateFrom = ref<string>('');
+const candidateTo = ref<string>('');
+const candidates = ref<PropertyLinkedTransaction[]>([]);
+const loadingCandidates = ref<boolean>(false);
+const onlyRentCandidates = ref<boolean>(false);
+const creatingTransaction = ref<boolean>(false);
+const newTransaction = ref({ accountId: '', categoryId: '', date: '', amount: 0, comment: '' });
 
 const allPropertyTypes = [
     { type: ALL_TYPES, name: 'All Properties', icon: mdiHomeCityOutline },
@@ -427,6 +545,42 @@ const totalYield = computed<number | null>(() => {
     }
 
     return income.toSafeIntegerNumber() / cost.toSafeIntegerNumber() * 100;
+});
+
+const incomeAccounts = computed(() => accountsStore.allVisiblePlainAccounts
+    .filter(a => a.currency === editing.value.currency)
+    .map(a => ({ id: a.id, name: a.name, category: a.category })));
+
+const incomeCategories = computed(() => {
+    const result: { id: string, name: string }[] = [];
+
+    for (const category of transactionCategoriesStore.allTransactionCategories[CategoryType.Income] ?? []) {
+        for (const sub of category.subCategories ?? []) {
+            if (sub.visible) {
+                result.push({ id: sub.id, name: `${sub.name} (${category.name})` });
+            }
+        }
+    }
+
+    return result;
+});
+
+const rentCategoryId = computed<string>(() => {
+    const usedCategoryIds = Object.values(linkedTransactions.value).map(t => t.categoryId);
+    const used = incomeCategories.value.find(c => usedCategoryIds.includes(c.id));
+    const byName = incomeCategories.value.find(c => /affitt|rent|locaz/i.test(c.name));
+    return used?.id ?? byName?.id ?? '';
+});
+
+const visibleCandidates = computed<PropertyLinkedTransaction[]>(() => {
+    const selectedId = linkingPayment.value?.transactionId;
+    const list = candidates.value.filter(c => !onlyRentCandidates.value || c.categoryId === rentCategoryId.value || c.id === selectedId);
+
+    if (selectedId && linkedTransactions.value[selectedId] && !list.some(c => c.id === selectedId)) {
+        list.unshift(linkedTransactions.value[selectedId]!);
+    }
+
+    return list;
 });
 
 const sortedTenants = computed<PropertyTenant[]>(() => [...editing.value.tenants].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')));
@@ -600,6 +754,8 @@ function openEdit(property?: PropertyInfoResponse, tab?: string): void {
         };
     }
 
+    linkedTransactions.value = { ...(property?.linkedTransactions ?? {}) };
+
     paymentYear.value = currentYear;
     editTab.value = tab ?? 'info';
     showEditDialog.value = true;
@@ -633,6 +789,159 @@ function addPayment(): void {
     });
 
     paymentYear.value = month.substring(0, 4);
+}
+
+function getTenantName(tenantId: string): string {
+    return editing.value.tenants.find(t => t.id === tenantId)?.name ?? '—';
+}
+
+function getLinkedTransactionLabel(transaction: PropertyLinkedTransaction): string {
+    return `${formatDate(transaction.time)} · ${formatAmount(transaction.amount, transaction.currency || editing.value.currency)} · ${transaction.accountName}`;
+}
+
+// Amount of the transaction not yet covered by other rent payments (saved in other properties or edited here)
+function getAvailableAmount(transaction: PropertyLinkedTransaction): number {
+    const editingLinked = editing.value.payments
+        .filter(p => p !== linkingPayment.value && p.transactionId === transaction.id)
+        .reduce((sum, p) => sum + (p.paid || 0), 0);
+    const savedElsewhere = editing.value.id ? transaction.linkedPaid - getSavedPaidOfEditingProperty(transaction.id) : transaction.linkedPaid;
+    return transaction.amount - savedElsewhere - editingLinked;
+}
+
+function getSavedPaidOfEditingProperty(transactionId: string): number {
+    const saved = properties.value.find(p => p.id === editing.value.id);
+    return (saved?.payments ?? []).filter(p => p.transactionId === transactionId).reduce((sum, p) => sum + (p.paid || 0), 0);
+}
+
+function shiftDate(dateText: string, days: number): string {
+    const [y, m, d] = dateText.split('-').map(Number);
+    return toDateText(new Date(y!, m! - 1, d! + days));
+}
+
+function toUnixTime(dateText: string, endOfDay: boolean): number {
+    const [y, m, d] = dateText.split('-').map(Number);
+    const date = endOfDay ? new Date(y!, m! - 1, d!, 23, 59, 59) : new Date(y!, m! - 1, d!, 0, 0, 0);
+    return Math.floor(date.getTime() / 1000);
+}
+
+function openLinkDialog(payment: PropertyPayment): void {
+    linkingPayment.value = payment;
+
+    const linked = payment.transactionId ? linkedTransactions.value[payment.transactionId] : undefined;
+    const center = linked ? toDateText(new Date(linked.time * 1000)) : (payment.paymentDate || `${payment.month}-01`);
+    candidateFrom.value = shiftDate(center, -31);
+    candidateTo.value = shiftDate(center, 31);
+    candidates.value = [];
+
+    const tenant = getTenantName(payment.tenantId);
+    const preferredAccount = incomeAccounts.value.find(a => payment.method === 'cash' ? a.category === 1 : a.category !== 1);
+    newTransaction.value = {
+        accountId: preferredAccount?.id ?? incomeAccounts.value[0]?.id ?? '',
+        categoryId: rentCategoryId.value,
+        date: payment.paymentDate || todayText,
+        amount: payment.paid,
+        comment: `Incasso affitto | ${editing.value.name} | ${tenant} | competenza ${payment.month}`
+    };
+
+    showLinkDialog.value = true;
+    accountsStore.loadAllAccounts({ force: false }).catch(error => showError(error));
+    transactionCategoriesStore.loadAllCategories({ force: false }).then(() => {
+        if (!newTransaction.value.categoryId) {
+            newTransaction.value.categoryId = rentCategoryId.value;
+        }
+    }).catch(error => showError(error));
+    loadCandidates();
+}
+
+function loadCandidates(): void {
+    if (!candidateFrom.value || !candidateTo.value) {
+        return;
+    }
+
+    loadingCandidates.value = true;
+
+    services.getPropertyTransactionCandidates({
+        propertyId: editing.value.id,
+        minTime: toUnixTime(candidateFrom.value, false),
+        maxTime: toUnixTime(candidateTo.value, true)
+    }).then(response => {
+        loadingCandidates.value = false;
+        candidates.value = (response.data?.result ?? []).map(c => ({ ...c, linkedPaid: c.linkedPaid + getSavedPaidOfEditingProperty(c.id) }));
+    }).catch(error => {
+        loadingCandidates.value = false;
+        showError(error);
+    });
+}
+
+function linkTransaction(transaction: PropertyLinkedTransaction): void {
+    const payment = linkingPayment.value;
+
+    if (!payment) {
+        return;
+    }
+
+    linkedTransactions.value[transaction.id] = transaction;
+    payment.transactionId = transaction.id;
+
+    if (!payment.paid) {
+        payment.paid = Math.max(Math.min(payment.due || transaction.amount, getAvailableAmount(transaction)), 0);
+    }
+
+    if (!payment.paymentDate) {
+        payment.paymentDate = toDateText(new Date(transaction.time * 1000));
+    }
+
+    showLinkDialog.value = false;
+}
+
+function createAndLinkTransaction(): void {
+    const req = newTransaction.value;
+    const time = toUnixTime(req.date, false) + 12 * 3600;
+    creatingTransaction.value = true;
+
+    services.addTransaction({
+        type: TransactionType.Income,
+        categoryId: req.categoryId,
+        time: time,
+        utcOffset: getBrowserTimezoneOffsetMinutes(time),
+        sourceAccountId: req.accountId,
+        destinationAccountId: '0',
+        sourceAmount: req.amount,
+        destinationAmount: 0,
+        hideAmount: false,
+        tagIds: [],
+        pictureIds: [],
+        comment: req.comment,
+        clientSessionId: generateRandomUUID()
+    }).then(response => {
+        creatingTransaction.value = false;
+        const created = response.data?.result;
+
+        if (!created) {
+            return;
+        }
+
+        const account = incomeAccounts.value.find(a => a.id === req.accountId);
+        const category = incomeCategories.value.find(c => c.id === req.categoryId);
+
+        linkTransaction({
+            id: created.id,
+            time: created.time,
+            utcOffset: created.utcOffset,
+            amount: created.sourceAmount,
+            accountId: req.accountId,
+            accountName: account?.name ?? '',
+            currency: editing.value.currency,
+            categoryId: req.categoryId,
+            categoryName: category?.name ?? '',
+            comment: req.comment,
+            linkedPaid: 0
+        });
+        snackbar.value?.showMessage('Transaction created and linked. Remember to save the property.');
+    }).catch(error => {
+        creatingTransaction.value = false;
+        showError(error);
+    });
 }
 
 function removePayment(payment: PropertyPayment): void {
@@ -767,6 +1076,21 @@ reload();
 
 .property-payments-table td {
     padding: 0 6px !important;
+}
+
+.property-candidates-table td {
+    padding: 0 6px !important;
+}
+
+.property-candidate-comment {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.property-candidate-selected {
+    background-color: rgba(var(--v-theme-success), 0.12);
 }
 
 .property-thumb {

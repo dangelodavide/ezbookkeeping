@@ -470,6 +470,7 @@ func startWebServer(c *core.CliContext) error {
 			// Properties
 			apiV1Route.GET("/properties/list.json", bindApi(api.Properties.PropertyListHandler, config))
 			apiV1Route.POST("/properties/save.json", bindApi(api.Properties.PropertySaveHandler, config))
+			apiV1Route.GET("/properties/transaction_candidates.json", bindApi(api.Properties.PropertyTransactionCandidatesHandler, config))
 			apiV1Route.POST("/properties/delete.json", bindApi(api.Properties.PropertyDeleteHandler, config))
 
 			apiV1Route.GET("/transaction/templates/list.json", bindApi(api.TransactionTemplates.TemplateListHandler, config))

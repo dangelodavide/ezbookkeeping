@@ -30,6 +30,21 @@ export interface PropertyPayment {
     paymentDate: string;
     method: string;
     note: string;
+    transactionId?: string;
+}
+
+export interface PropertyLinkedTransaction {
+    readonly id: string;
+    readonly time: number;
+    readonly utcOffset: number;
+    readonly amount: number;
+    readonly accountId: string;
+    readonly accountName: string;
+    readonly currency: string;
+    readonly categoryId: string;
+    readonly categoryName: string;
+    readonly comment: string;
+    readonly linkedPaid: number;
 }
 
 export interface PropertySaveRequest {
@@ -78,6 +93,7 @@ export interface PropertyInfoResponse {
     readonly excludeFromGain: boolean;
     readonly tenants: PropertyTenant[];
     readonly payments: PropertyPayment[];
+    readonly linkedTransactions?: Record<string, PropertyLinkedTransaction>;
 }
 
 export const MAX_PICTURES_PER_PROPERTY_ROOM = 5;

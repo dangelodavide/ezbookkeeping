@@ -104,7 +104,8 @@ import {
 import type {
     PropertySaveRequest,
     PropertyDeleteRequest,
-    PropertyInfoResponse
+    PropertyInfoResponse,
+    PropertyLinkedTransaction
 } from '@/models/property.ts';
 import type {
     TransactionCategoryCreateRequest,
@@ -886,6 +887,9 @@ export default {
     },
     saveProperty: (req: PropertySaveRequest): ApiResponsePromise<PropertyInfoResponse> => {
         return axios.post<ApiResponse<PropertyInfoResponse>>('v1/properties/save.json', req);
+    },
+    getPropertyTransactionCandidates: ({ propertyId, minTime, maxTime }: { propertyId: string, minTime: number, maxTime: number }): ApiResponsePromise<PropertyLinkedTransaction[]> => {
+        return axios.get<ApiResponse<PropertyLinkedTransaction[]>>(`v1/properties/transaction_candidates.json?property_id=${propertyId || '0'}&min_time=${minTime}&max_time=${maxTime}`);
     },
     deleteProperty: (req: PropertyDeleteRequest): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/properties/delete.json', req);

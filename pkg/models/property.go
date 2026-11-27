@@ -64,14 +64,15 @@ type PropertyTenant struct {
 
 // PropertyPayment represents a rent payment record of a property
 type PropertyPayment struct {
-	Id          string `json:"id" binding:"required,max=32"`
-	Month       string `json:"month" binding:"required,len=7"`
-	TenantId    string `json:"tenantId" binding:"max=32"`
-	Due         int64  `json:"due" binding:"min=0"`
-	Paid        int64  `json:"paid" binding:"min=0"`
-	PaymentDate string `json:"paymentDate" binding:"max=10"`
-	Method      string `json:"method" binding:"max=32"`
-	Note        string `json:"note" binding:"max=255"`
+	Id            string `json:"id" binding:"required,max=32"`
+	Month         string `json:"month" binding:"required,len=7"`
+	TenantId      string `json:"tenantId" binding:"max=32"`
+	Due           int64  `json:"due" binding:"min=0"`
+	Paid          int64  `json:"paid" binding:"min=0"`
+	PaymentDate   string `json:"paymentDate" binding:"max=10"`
+	Method        string `json:"method" binding:"max=32"`
+	Note          string `json:"note" binding:"max=255"`
+	TransactionId string `json:"transactionId,omitempty" binding:"max=32"`
 }
 
 // PropertySaveRequest represents all parameters of property creation or modification request
@@ -124,4 +125,28 @@ type PropertyInfoResponse struct {
 	ExcludeFromGain bool                    `json:"excludeFromGain"`
 	Tenants         []PropertyTenant        `json:"tenants"`
 	Payments        []PropertyPayment       `json:"payments"`
+
+	LinkedTransactions map[string]*PropertyLinkedTransaction `json:"linkedTransactions"`
+}
+
+// PropertyTransactionCandidatesRequest represents all parameters of the request for income transactions that can be linked to rent payments
+type PropertyTransactionCandidatesRequest struct {
+	PropertyId int64 `form:"property_id,string" binding:"min=0"`
+	MinTime    int64 `form:"min_time" binding:"min=0"`
+	MaxTime    int64 `form:"max_time" binding:"min=0"`
+}
+
+// PropertyLinkedTransaction represents a view-object of an income transaction linked (or linkable) to rent payments
+type PropertyLinkedTransaction struct {
+	Id           string `json:"id"`
+	Time         int64  `json:"time"`
+	UtcOffset    int16  `json:"utcOffset"`
+	Amount       int64  `json:"amount"`
+	AccountId    string `json:"accountId"`
+	AccountName  string `json:"accountName"`
+	Currency     string `json:"currency"`
+	CategoryId   string `json:"categoryId"`
+	CategoryName string `json:"categoryName"`
+	Comment      string `json:"comment"`
+	LinkedPaid   int64  `json:"linkedPaid"`
 }

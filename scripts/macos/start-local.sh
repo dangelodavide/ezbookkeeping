@@ -64,6 +64,14 @@ export EBK_STORAGE_TYPE=local_filesystem
 export EBK_STORAGE_LOCAL_FILESYSTEM_PATH="$LOCAL_DIR/storage"
 export EBK_LOG_LOG_PATH="$LOG_DIR/ezbookkeeping.log"
 
+# Secret key for login sessions and two-factor secrets, kept outside the repository.
+SECRET_KEY_FILE="$LOCAL_DIR/secret_key"
+if [ ! -s "$SECRET_KEY_FILE" ]; then
+    /usr/bin/openssl rand -hex 32 | /usr/bin/tr -d '\n' > "$SECRET_KEY_FILE"
+fi
+/bin/chmod 600 "$SECRET_KEY_FILE"
+export EBKCFP_SECURITY_SECRET_KEY="$SECRET_KEY_FILE"
+
 if [ -f "$EBK_DATABASE_DB_PATH" ]; then
     python3 "$PROJECT_DIR/scripts/macos/patrimony-backup.py" backup --weekly
 fi

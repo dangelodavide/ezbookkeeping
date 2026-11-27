@@ -8,6 +8,7 @@ export EBK_DATABASE_TYPE=sqlite3
 export EBK_DATABASE_DB_PATH="$local_dir/data/ezbookkeeping.db"
 export EBK_WORK_DIR="$project_dir"
 export EBK_LOG_MODE=console
+[[ -s "$local_dir/secret_key" ]] && export EBKCFP_SECURITY_SECRET_KEY="$local_dir/secret_key"
 cd "$project_dir"
 [[ -f "$EBK_DATABASE_DB_PATH" ]] || { echo "Database locale non trovato."; exit 1; }
 accounts="$(/usr/bin/sqlite3 -readonly "$EBK_DATABASE_DB_PATH" 'SELECT username FROM user WHERE deleted=0 AND disabled=0 ORDER BY username')"

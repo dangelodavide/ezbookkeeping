@@ -72,6 +72,11 @@ fi
 /bin/chmod 600 "$SECRET_KEY_FILE"
 export EBKCFP_SECURITY_SECRET_KEY="$SECRET_KEY_FILE"
 
+# Single-user local install: no self sign-up, and no email password reset (SMTP is not configured;
+# use scripts/macos/recupera-accesso.command instead).
+export EBK_USER_ENABLE_REGISTER=false
+export EBK_AUTH_ENABLE_FORGET_PASSWORD=false
+
 if [ -f "$EBK_DATABASE_DB_PATH" ]; then
     python3 "$PROJECT_DIR/scripts/macos/patrimony-backup.py" backup --weekly
 fi

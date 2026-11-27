@@ -14,6 +14,10 @@ export enum OverviewWidgetType {
     RecentTransactions = 'recent-transactions',
     TransactionCalendar = 'transaction-calendar',
     TransactionCalendarHeatmap = 'transaction-calendar-heatmap',
+    RealEstateSummary = 'real-estate-summary',
+    RealEstateRentStatus = 'real-estate-rent-status',
+    RealEstateRentTrend = 'real-estate-rent-trend',
+    RealEstateComposition = 'real-estate-composition',
     AddTransactionButton = 'add-transaction-button'
 }
 

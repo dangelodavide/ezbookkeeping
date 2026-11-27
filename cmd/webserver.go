@@ -22,7 +22,6 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mcp"
 	"github.com/mayswind/ezbookkeeping/pkg/middlewares"
-	"github.com/mayswind/ezbookkeeping/pkg/privacy"
 	"github.com/mayswind/ezbookkeeping/pkg/requestid"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
@@ -103,9 +102,6 @@ func startWebServer(c *core.CliContext) error {
 	workboxFileNames := utils.ListFileNamesWithPrefixAndSuffix(config.StaticRootPath, "workbox-", ".js")
 
 	router := gin.New()
-	if config.LocalOnly {
-		router.Use(privacy.LocalOnlyMiddleware())
-	}
 	router.Use(bindMiddleware(middlewares.Recovery, config))
 
 	err = router.SetTrustedProxies(config.TrustedProxyTextualIPs)
@@ -471,6 +467,11 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/transaction/tags/delete.json", bindApi(api.TransactionTags.TagDeleteHandler, config))
 
 			// Transaction Templates
+			// Properties
+			apiV1Route.GET("/properties/list.json", bindApi(api.Properties.PropertyListHandler, config))
+			apiV1Route.POST("/properties/save.json", bindApi(api.Properties.PropertySaveHandler, config))
+			apiV1Route.POST("/properties/delete.json", bindApi(api.Properties.PropertyDeleteHandler, config))
+
 			apiV1Route.GET("/transaction/templates/list.json", bindApi(api.TransactionTemplates.TemplateListHandler, config))
 			apiV1Route.GET("/transaction/templates/get.json", bindApi(api.TransactionTemplates.TemplateGetHandler, config))
 			apiV1Route.POST("/transaction/templates/add.json", bindApi(api.TransactionTemplates.TemplateCreateHandler, config))

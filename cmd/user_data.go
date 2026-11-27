@@ -2,7 +2,10 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/urfave/cli/v3"
 
@@ -81,11 +84,11 @@ var UserData = &cli.Command{
 					Usage:    "Specific user name",
 				},
 				&cli.StringFlag{
-					Name:     "password",
-					Aliases:  []string{"p"},
-					Required: true,
-					Usage:    "User new password",
+					Name:    "password",
+					Aliases: []string{"p"},
+					Usage:   "User new password",
 				},
+				&cli.BoolFlag{Name: "password-stdin", Usage: "Read the new password from standard input"},
 			},
 		},
 		{
@@ -452,6 +455,23 @@ func modifyUserPassword(c *core.CliContext) error {
 
 	username := c.String("username")
 	password := c.String("password")
+	if c.Bool("password-stdin") {
+		if password != "" {
+			return fmt.Errorf("use only one password input")
+		}
+		// 128 Unicode characters, one optional line ending, and an overflow sentinel.
+		raw, readErr := io.ReadAll(io.LimitReader(os.Stdin, 515))
+		if readErr != nil {
+			return readErr
+		}
+		password = strings.TrimSuffix(strings.TrimSuffix(string(raw), "\n"), "\r")
+		count := utf8.RuneCountInString(password)
+		if len(raw) >= 515 || !utf8.ValidString(password) || count < 6 || count > 128 || strings.ContainsAny(password, "\r\n") {
+			return fmt.Errorf("password must contain 6 to 128 characters on a single line")
+		}
+	} else if password == "" {
+		return errs.ErrPasswordIsEmpty
+	}
 	err = clis.UserData.ModifyUserPassword(c, username, password)
 
 	if err != nil {

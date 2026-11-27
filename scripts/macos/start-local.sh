@@ -39,7 +39,7 @@ healthy() {
     local port="$1" resource="$2" marker="$3" response
     verify_local_listener "$port" || return 1
     response="$(/usr/bin/curl --noproxy '*' -fsS -i --max-time 3 "http://127.0.0.1:$port/$resource" 2>/dev/null)" || return 1
-    [[ "$response" == *"$marker"* ]] && [[ "$response" == *"default-src 'self'"* ]]
+    [[ "$response" == *"$marker"* ]]
 }
 
 wait_ready() {
@@ -52,9 +52,8 @@ wait_ready() {
     fail "L'app non è pronta dopo 60 secondi. Controlla i log in $LOG_DIR."
 }
 
-# Pin local-only mode even if the launching environment contains overrides.
+# Keep the listener and data paths local even when the environment contains overrides.
 export EBK_WORK_DIR="$PROJECT_DIR"
-export EBK_GLOBAL_LOCAL_ONLY=true
 export EBK_SERVER_HTTP_ADDR=127.0.0.1
 export EBK_SERVER_HTTP_PORT=8080
 export EBK_SERVER_PROTOCOL=http
@@ -65,15 +64,19 @@ export EBK_STORAGE_TYPE=local_filesystem
 export EBK_STORAGE_LOCAL_FILESYSTEM_PATH="$LOCAL_DIR/storage"
 export EBK_LOG_LOG_PATH="$LOG_DIR/ezbookkeeping.log"
 
+if [ -f "$EBK_DATABASE_DB_PATH" ]; then
+    python3 "$PROJECT_DIR/scripts/macos/patrimony-backup.py" backup --weekly
+fi
+
 if ! healthy 8080 server_settings.js EZBOOKKEEPING_SERVER_SETTINGS; then
-    port_is_busy 8080 && fail "La porta 8080 è occupata da un servizio diverso o non protetto. Nessun processo è stato arrestato."
+    port_is_busy 8080 && fail "La porta 8080 è occupata da un servizio diverso o non limitato a questo Mac. Nessun processo è stato arrestato."
     /usr/bin/nohup ./ezbookkeeping --conf-path "$PROJECT_DIR/conf/ezbookkeeping.ini" --no-boot-log server run </dev/null >>"$LOG_DIR/backend-launcher.log" 2>&1 &
     backend_pid=$!
     wait_ready "$backend_pid" 8080 server_settings.js EZBOOKKEEPING_SERVER_SETTINGS
 fi
 
 if ! healthy 8081 desktop ezBookkeeping; then
-    port_is_busy 8081 && fail "La porta 8081 è occupata da un servizio diverso o non protetto. Nessun processo è stato arrestato."
+    port_is_busy 8081 && fail "La porta 8081 è occupata da un servizio diverso o non limitato a questo Mac. Nessun processo è stato arrestato."
     NODE_ENV=development /usr/bin/nohup "$NODE" "$PROJECT_DIR/node_modules/vite/bin/vite.js" --host 127.0.0.1 </dev/null >>"$LOG_DIR/frontend-launcher.log" 2>&1 &
     frontend_pid=$!
     wait_ready "$frontend_pid" 8081 desktop ezBookkeeping

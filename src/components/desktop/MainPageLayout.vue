@@ -88,6 +88,17 @@
                                     </v-btn>
                                 </router-link>
 
+                                <router-link to="/property/list"
+                                             :aria-current="isTopNavigationActive('/property/list') ? 'page' : undefined">
+                                    <v-btn class="top-navigation-button ms-1" density="comfortable" variant="text"
+                                           :aria-label="tt('Real Estate')" :icon="true"
+                                           :active="isTopNavigationActive('/property/list')"
+                                           :color="isTopNavigationActive('/property/list') ? 'primary' : 'default'">
+                                        <v-icon :icon="isTopNavigationActive('/property/list') ? mdiHomeCity : mdiHomeCityOutline" size="24" />
+                                        <v-tooltip activator="parent">{{ tt('Real Estate') }}</v-tooltip>
+                                    </v-btn>
+                                </router-link>
+
                                 <router-link class="d-inline-flex align-center" to="/transaction/list?pageType=0&dateType=7"
                                              v-if="showAddTransactionButtonInDesktopNavbar">
                                     <v-btn class="add-transaction-button ms-2" color="primary" density="comfortable" variant="flat"
@@ -208,6 +219,8 @@ import {
     mdiListBoxOutline,
     mdiCreditCard,
     mdiCreditCardOutline,
+    mdiHomeCity,
+    mdiHomeCityOutline,
     mdiChartPie,
     mdiChartPieOutline,
     mdiCompass,

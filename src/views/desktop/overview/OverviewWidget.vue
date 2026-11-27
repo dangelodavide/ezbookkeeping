@@ -77,6 +77,18 @@
                                          :outlier-top-count="widget.settings['outlierTopCount'] as number"
                                          :outlier-amount-threshold="widget.settings['outlierAmountThreshold'] as number"
                                          v-else-if="widget.type === OverviewWidgetType.TransactionCalendarHeatmap" />
+
+    <real-estate-summary-widget :loading="loading" :title="widgetTitle"
+                                v-else-if="widget.type === OverviewWidgetType.RealEstateSummary" />
+
+    <real-estate-rent-status-widget :loading="loading" :title="widgetTitle"
+                                    v-else-if="widget.type === OverviewWidgetType.RealEstateRentStatus" />
+
+    <real-estate-rent-trend-widget :loading="loading" :title="widgetTitle"
+                                   v-else-if="widget.type === OverviewWidgetType.RealEstateRentTrend" />
+
+    <real-estate-composition-widget :loading="loading" :title="widgetTitle"
+                                    v-else-if="widget.type === OverviewWidgetType.RealEstateComposition" />
 </template>
 
 <script setup lang="ts">
@@ -95,6 +107,10 @@ import ExpenseCategoryRankingWidget from './widgets/ExpenseCategoryRankingWidget
 import RecentTransactionsWidget from './widgets/RecentTransactionsWidget.vue';
 import TransactionCalendarWidget from './widgets/TransactionCalendarWidget.vue';
 import TransactionCalendarHeatmapWidget from './widgets/TransactionCalendarHeatmapWidget.vue';
+import RealEstateSummaryWidget from './widgets/RealEstateSummaryWidget.vue';
+import RealEstateRentStatusWidget from './widgets/RealEstateRentStatusWidget.vue';
+import RealEstateRentTrendWidget from './widgets/RealEstateRentTrendWidget.vue';
+import RealEstateCompositionWidget from './widgets/RealEstateCompositionWidget.vue';
 
 import { TransactionType } from '@/core/transaction.ts';
 import { TransactionCalendarHeatmapOutlierColorMode } from '@/core/chart.ts';

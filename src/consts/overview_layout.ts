@@ -657,6 +657,58 @@ export const DESKTOP_OVERVIEW_WIDGET_DEFINITIONS: PartialRecord<OverviewWidgetTy
         dataRequirements: [
             OverviewWidgetDataRequirement.DailyTransactionAmounts
         ]
+    },
+    [OverviewWidgetType.RealEstateSummary]: {
+        type: OverviewWidgetType.RealEstateSummary,
+        name: 'Real Estate Summary',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 8,
+        defaultHeight: 3,
+        minWidth: 4,
+        minHeight: 3,
+        dataRequirements: []
+    },
+    [OverviewWidgetType.RealEstateRentStatus]: {
+        type: OverviewWidgetType.RealEstateRentStatus,
+        name: 'This Month\'s Rent',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 4,
+        defaultHeight: 3,
+        minWidth: 3,
+        minHeight: 3,
+        dataRequirements: []
+    },
+    [OverviewWidgetType.RealEstateRentTrend]: {
+        type: OverviewWidgetType.RealEstateRentTrend,
+        name: 'Rent Collected in the Last 12 Months',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 6,
+        defaultHeight: 3,
+        minWidth: 3,
+        minHeight: 3,
+        dataRequirements: []
+    },
+    [OverviewWidgetType.RealEstateComposition]: {
+        type: OverviewWidgetType.RealEstateComposition,
+        name: 'Current Value by Property',
+        supportsSettings: [
+            WIDGET_TITLE_SETTING
+        ],
+        defaultSettings: {},
+        defaultWidth: 6,
+        defaultHeight: 3,
+        minWidth: 4,
+        minHeight: 3,
+        dataRequirements: []
     }
 };
 
@@ -744,7 +796,7 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             id: 'default-today-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
             x: 0,
-            y: 9,
+            y: 15,
             w: 3,
             h: 3,
             settings: {
@@ -755,7 +807,7 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             id: 'default-week-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
             x: 3,
-            y: 9,
+            y: 15,
             w: 3,
             h: 3,
             settings: {
@@ -766,7 +818,7 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             id: 'default-month-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
             x: 6,
-            y: 9,
+            y: 15,
             w: 3,
             h: 3,
             settings: {
@@ -777,12 +829,48 @@ export const DEFAULT_DESKTOP_OVERVIEW_LAYOUT: DesktopOverviewLayout = {
             id: 'default-year-income-expense',
             type: OverviewWidgetType.PeriodIncomeExpense,
             x: 9,
-            y: 9,
+            y: 15,
             w: 3,
             h: 3,
             settings: {
                 dateRange: DateRange.ThisYear.type
             }
+        },
+        {
+            id: 'default-real-estate-summary',
+            type: OverviewWidgetType.RealEstateSummary,
+            x: 0,
+            y: 9,
+            w: 8,
+            h: 3,
+            settings: {}
+        },
+        {
+            id: 'default-real-estate-rent-status',
+            type: OverviewWidgetType.RealEstateRentStatus,
+            x: 8,
+            y: 9,
+            w: 4,
+            h: 3,
+            settings: {}
+        },
+        {
+            id: 'default-real-estate-rent-trend',
+            type: OverviewWidgetType.RealEstateRentTrend,
+            x: 0,
+            y: 12,
+            w: 6,
+            h: 3,
+            settings: {}
+        },
+        {
+            id: 'default-real-estate-composition',
+            type: OverviewWidgetType.RealEstateComposition,
+            x: 6,
+            y: 12,
+            w: 6,
+            h: 3,
+            settings: {}
         }
     ]
 };

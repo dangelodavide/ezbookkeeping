@@ -13,7 +13,6 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/llm"
 	"github.com/mayswind/ezbookkeeping/pkg/log"
 	"github.com/mayswind/ezbookkeeping/pkg/mail"
-	"github.com/mayswind/ezbookkeeping/pkg/privacy"
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
 	"github.com/mayswind/ezbookkeeping/pkg/storage"
 	"github.com/mayswind/ezbookkeeping/pkg/utils"
@@ -62,10 +61,6 @@ func initializeSystem(c *core.CliContext) (*settings.Config, error) {
 
 	if config.SecretKeyNoSet {
 		log.BootWarnf(c, "[initializer.initializeSystem] \"secret_key\" in config file is not set, please change it to keep your user data safe")
-	}
-
-	if config.LocalOnly {
-		privacy.DisableOutboundHTTP()
 	}
 
 	settings.SetCurrentConfig(config)

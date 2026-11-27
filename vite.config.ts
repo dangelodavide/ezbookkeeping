@@ -15,13 +15,6 @@ import thirdPartyLicenseFile from './third-party-dependencies.json';
 
 const SRC_DIR = resolve(__dirname, './src');
 const PUBLIC_DIR = resolve(__dirname, './public');
-const LOCAL_HEADERS = {
-    'Content-Security-Policy': fs.readFileSync(resolve(__dirname, 'pkg/privacy/content_security_policy.txt'), 'utf8').trim(),
-    'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
-    'X-DNS-Prefetch-Control': 'off'
-};
-
 const BUILD_DIR = resolve(__dirname, './dist',);
 
 function minifyWorkerWithTerser(): Plugin {
@@ -283,6 +276,11 @@ export default defineConfig(() => {
                         includeDependenciesRecursively: false,
                         groups: [
                             {
+                                // Both entry points and vendor chunks import these virtual modules.
+                                name: 'runtime-helpers',
+                                test: /(?:vite-browser-external|vite\/preload-helper|plugin-vue:export-helper)/
+                            },
+                            {
                                 name:  'leaflet',
                                 test: /[\\/]node_modules[\\/]leaflet[\\/]/i
                             },
@@ -353,10 +351,9 @@ export default defineConfig(() => {
                 '@': SRC_DIR,
             },
         },
-        preview: { host: '127.0.0.1', headers: LOCAL_HEADERS },
+        preview: { host: '127.0.0.1' },
         server: {
             host: '127.0.0.1',
-            headers: LOCAL_HEADERS,
             port: 8081,
             strictPort: true,
             proxy: {

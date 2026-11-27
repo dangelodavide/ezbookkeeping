@@ -321,7 +321,6 @@ type MultiLanguageContentConfig struct {
 // Config represents the global setting config
 type Config struct {
 	// Global
-	LocalOnly   bool
 	Mode        SystemMode
 	WorkingPath string
 
@@ -663,10 +662,6 @@ func LoadConfiguration(configFilePath string) (*Config, error) {
 		return nil, err
 	}
 
-	if err = validateLocalOnlyConfiguration(config); err != nil {
-		return nil, err
-	}
-
 	return config, nil
 }
 
@@ -689,7 +684,6 @@ func GetDefaultConfigFilePath() (string, error) {
 }
 
 func loadGlobalConfiguration(config *Config, configFile *ini.File, sectionName string) error {
-	config.LocalOnly = getConfigItemBoolValue(configFile, sectionName, "local_only", true)
 	if getConfigItemStringValue(configFile, sectionName, "mode") == "production" {
 		config.Mode = MODE_PRODUCTION
 	} else if getConfigItemStringValue(configFile, sectionName, "mode") == "development" {

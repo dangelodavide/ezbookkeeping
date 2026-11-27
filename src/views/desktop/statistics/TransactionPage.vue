@@ -5,9 +5,11 @@
                 <btn-vertical-group :disabled="loading" :buttons="[
                     { name: tt('Categorical Analysis'), value: StatisticsAnalysisType.CategoricalAnalysis },
                     { name: tt('Trend Analysis'), value: StatisticsAnalysisType.TrendAnalysis },
-                    { name: tt('Asset Trends'), value: StatisticsAnalysisType.AssetTrends }
-                ]" v-model="queryAnalysisType" />
+                    { name: tt('Asset Trends'), value: StatisticsAnalysisType.AssetTrends },
+                    { name: tt('Real Estate Portfolio'), value: REAL_ESTATE_ANALYSIS }
+                ]" v-model="selectedAnalysisTab" />
             </div>
+            <template v-if="!showRealEstateAnalysis">
             <v-divider class="my-2" />
             <div class="my-2">
                 <span class="mx-3 text-body-medium">{{ tt('Chart Type') }}</span>
@@ -54,10 +56,50 @@
                     <v-tooltip activator="parent" location="right">{{ tt(dataType.name) }}</v-tooltip>
                 </a>
             </li>
+            </template>
+            <template v-else>
+            <v-divider class="my-2" />
+            <div class="my-2">
+                <span class="mx-3 text-body-medium">{{ tt('Chart Type') }}</span>
+                <v-select
+                    item-title="displayName"
+                    item-value="type"
+                    class="mt-1"
+                    density="compact"
+                    :disabled="realEstateLoading || realEstateChartTypes.length < 2"
+                    :items="realEstateChartTypes"
+                    v-model="realEstateChartType"
+                />
+            </div>
+            <div class="my-2">
+                <span class="mx-3 text-body-medium">{{ tt('Sort Order') }}</span>
+                <v-select
+                    item-title="displayName"
+                    item-value="type"
+                    class="mt-1"
+                    density="compact"
+                    :disabled="realEstateLoading || !getRealEstateDataType(realEstateDataType).sortable"
+                    :items="realEstateSortingTypes"
+                    v-model="realEstateSortingType"
+                />
+            </div>
+            <li class="nav-link" :key="dataType.type" v-for="dataType in REAL_ESTATE_DATA_TYPES">
+                <a class="d-flex align-center cursor-pointer my-1"
+                   :class="{ 'router-link-active router-link-exact-active': realEstateDataType === dataType.type, 'disabled': realEstateLoading }"
+                   @click="setRealEstateDataType(dataType.type)">
+                    <span class="nav-item-title text-truncate">{{ tt(dataType.name) }}</span>
+                    <v-tooltip activator="parent" location="right">{{ tt(dataType.name) }}</v-tooltip>
+                </a>
+            </li>
+            </template>
         </template>
 
         <template #content>
-            <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab">
+            <real-estate-analysis class="w-100"
+                                  :data-type="realEstateDataType" :chart-type="realEstateChartType" :sorting-type="realEstateSortingType"
+                                  v-model:loading="realEstateLoading"
+                                  v-if="showRealEstateAnalysis" @error="onRealEstateError" />
+            <v-window class="d-flex flex-grow-1 disable-tab-transition w-100-window-container" v-model="activeTab" v-else>
                 <v-window-item value="statisticsPage">
                     <v-card min-height="780">
                         <template #title>
@@ -476,6 +518,15 @@
 
 <script setup lang="ts">
 import SnackBar from '@/components/desktop/SnackBar.vue';
+import RealEstateAnalysis from '@/views/desktop/statistics/RealEstateAnalysis.vue';
+import {
+    REAL_ESTATE_DATA_TYPES,
+    REAL_ESTATE_CHART_TYPE_NAMES,
+    REAL_ESTATE_SORTING_TYPE_NAMES,
+    DEFAULT_REAL_ESTATE_DATA_TYPE,
+    RealEstateSortingType,
+    getRealEstateDataType
+} from '@/views/desktop/statistics/realEstateAnalysis.ts';
 import TrendsChart from '@/components/desktop/TrendsChart.vue';
 import DataExportDialog from '@/components/desktop/DataExportDialog.vue';
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
@@ -663,6 +714,49 @@ const allChartTypes = computed<TypeAndDisplayName[]>(() => {
         return [];
     }
 });
+
+const REAL_ESTATE_ANALYSIS = -1;
+const showRealEstateAnalysis = ref<boolean>(false);
+const realEstateLoading = ref<boolean>(false);
+const realEstateDataType = ref<number>(DEFAULT_REAL_ESTATE_DATA_TYPE.type);
+const realEstateChartType = ref<number>(DEFAULT_REAL_ESTATE_DATA_TYPE.chartTypes[0]!);
+const realEstateSortingType = ref<number>(RealEstateSortingType.Amount);
+
+const realEstateChartTypes = computed(() => getRealEstateDataType(realEstateDataType.value).chartTypes
+    .map(type => ({ type, displayName: tt(REAL_ESTATE_CHART_TYPE_NAMES[type]) })));
+
+const realEstateSortingTypes = computed(() => [RealEstateSortingType.Amount, RealEstateSortingType.Name]
+    .map(type => ({ type, displayName: tt(REAL_ESTATE_SORTING_TYPE_NAMES[type]) })));
+
+function setRealEstateDataType(type: number): void {
+    const dataType = getRealEstateDataType(type);
+    realEstateDataType.value = dataType.type;
+
+    if (!dataType.chartTypes.includes(realEstateChartType.value)) {
+        realEstateChartType.value = dataType.chartTypes[0]!;
+    }
+}
+
+const selectedAnalysisTab = computed<number>({
+    get: () => showRealEstateAnalysis.value ? REAL_ESTATE_ANALYSIS : analysisType.value,
+    set: (value: number) => {
+        if (value === REAL_ESTATE_ANALYSIS) {
+            showRealEstateAnalysis.value = true;
+            return;
+        }
+
+        showRealEstateAnalysis.value = false;
+        setAnalysisType(value);
+    }
+});
+
+function onRealEstateError(error: unknown): void {
+    const err = error as { response?: { data?: unknown }, processed?: boolean };
+
+    if (!err.processed) {
+        snackbar.value?.showError((err.response?.data ?? error) as never);
+    }
+}
 
 const queryAnalysisType = computed<StatisticsAnalysisType>({
     get: () => analysisType.value,

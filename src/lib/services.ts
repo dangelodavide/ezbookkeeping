@@ -102,6 +102,11 @@ import {
     TransactionAmountsRequest
 } from '@/models/transaction.ts';
 import type {
+    PropertySaveRequest,
+    PropertyDeleteRequest,
+    PropertyInfoResponse
+} from '@/models/property.ts';
+import type {
     TransactionCategoryCreateRequest,
     TransactionCategoryCreateBatchRequest,
     TransactionCategoryModifyRequest,
@@ -875,6 +880,15 @@ export default {
     },
     deleteTransactionTemplate: (req: TransactionTemplateDeleteRequest): ApiResponsePromise<boolean> => {
         return axios.post<ApiResponse<boolean>>('v1/transaction/templates/delete.json', req);
+    },
+    getAllProperties: (): ApiResponsePromise<PropertyInfoResponse[]> => {
+        return axios.get<ApiResponse<PropertyInfoResponse[]>>('v1/properties/list.json');
+    },
+    saveProperty: (req: PropertySaveRequest): ApiResponsePromise<PropertyInfoResponse> => {
+        return axios.post<ApiResponse<PropertyInfoResponse>>('v1/properties/save.json', req);
+    },
+    deleteProperty: (req: PropertyDeleteRequest): ApiResponsePromise<boolean> => {
+        return axios.post<ApiResponse<boolean>>('v1/properties/delete.json', req);
     },
     getAllExplorations: (): ApiResponsePromise<InsightsExplorerInfoResponse[]> => {
         return axios.get<ApiResponse<InsightsExplorerInfoResponse[]>>('v1/insights/explorers/list.json');

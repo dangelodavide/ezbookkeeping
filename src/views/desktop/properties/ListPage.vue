@@ -703,7 +703,8 @@ function formatDate(unixTime: number): string {
 }
 
 function getPictureUrl(originalUrl: string): string {
-    return services.getTransactionPictureUrlWithToken(originalUrl);
+    // the server already appends a derived picture token to the url
+    return originalUrl;
 }
 
 function showError(error: unknown): void {

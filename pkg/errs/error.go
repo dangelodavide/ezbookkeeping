@@ -46,7 +46,8 @@ const (
 	NormalSubcategoryInsightsExplorer       = 18
 	NormalSubcategoryTagGroup               = 19
 	NormalSubcategoryUserCustomIcon         = 20
-	NormalSubcategoryProperty               = 21
+	NormalSubcategoryImportPreset           = 21
+	NormalSubcategoryProperty               = 90 // local real estate module, far from upstream subcategories
 )
 
 // Error represents the specific error returned to user

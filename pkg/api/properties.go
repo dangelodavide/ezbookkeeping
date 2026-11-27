@@ -216,6 +216,17 @@ func (a *PropertiesApi) toResponse(c *core.WebContext, uid int64, property *mode
 	_ = json.Unmarshal([]byte(property.Payments), &payments)
 
 	roomResponses := make([]*models.PropertyRoomResponse, 0, len(rooms))
+	pictureToken := ""
+
+	if len(rooms) > 0 {
+		token, err := TransactionPictures.GetTransactionPictureToken(c, uid)
+
+		if err != nil {
+			log.Warnf(c, "[properties.toResponse] failed to get transaction picture token for user \"uid:%d\", because %s", uid, err.Error())
+		} else {
+			pictureToken = token
+		}
+	}
 
 	for i := 0; i < len(rooms); i++ {
 		pictures := make([]*models.TransactionPictureInfoBasicResponse, 0, len(rooms[i].PictureIds))
@@ -233,7 +244,7 @@ func (a *PropertiesApi) toResponse(c *core.WebContext, uid int64, property *mode
 				continue
 			}
 
-			pictures = append(pictures, a.GetTransactionPictureInfoResponse(pictureInfo))
+			pictures = append(pictures, a.GetTransactionPictureInfoResponse(pictureInfo, pictureToken))
 		}
 
 		roomResponses = append(roomResponses, &models.PropertyRoomResponse{
